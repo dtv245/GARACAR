@@ -2,11 +2,13 @@ import Image from "next/image";
 import { Phone } from "lucide-react";
 import {
   GARAGE_CONTACT,
+  MODEL_CREDIT,
   NAV_LINKS,
   OPENING_HOURS,
   SERVICES,
 } from "@/features/landing/constants";
 import { LandingAnimations } from "./LandingAnimations";
+import { LiftSection } from "./LiftSection";
 import "@/features/landing/animations.css";
 
 const FOCUS =
@@ -90,6 +92,16 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+
+        <LiftSection
+          containerClassName={CONTAINER}
+          headingClassName={HEADING}
+          action={
+            <a href={GARAGE_CONTACT.phoneHref} className={PRIMARY_BUTTON}>
+              Gọi xưởng
+            </a>
+          }
+        />
 
         <section id="dich-vu" data-spy="dich-vu" className="scroll-mt-4 bg-[#1b1d1f] py-20 lg:py-28">
           <div className={`${CONTAINER} grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-16`}>
@@ -184,6 +196,17 @@ export function LandingPage() {
           <p>{GARAGE_CONTACT.name}</p>
           <p>{GARAGE_CONTACT.address}</p>
         </div>
+        <p className={`${CONTAINER} mt-4 text-xs`}>
+          Mô hình xe 3D:{" "}
+          <a href={MODEL_CREDIT.sourceUrl} rel="noopener noreferrer" target="_blank" className={`underline ${FOCUS}`}>
+            Car Concept
+          </a>{" "}
+          của Eric Chadwick, Darmstadt Graphics Group,{" "}
+          <a href={MODEL_CREDIT.licenseUrl} rel="noopener noreferrer" target="_blank" className={`underline ${FOCUS}`}>
+            CC BY 4.0
+          </a>
+          , đã chỉnh sửa.
+        </p>
       </footer>
 
       <a

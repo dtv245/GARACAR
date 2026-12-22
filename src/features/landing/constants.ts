@@ -43,3 +43,25 @@ export const NAV_LINKS = [
   { label: "Giờ mở cửa", href: "#gio-mo-cua" },
   { label: "Bản đồ", href: "#ban-do" },
 ] as const;
+
+export const LIFT_STEPS = [
+  {
+    title: "Đưa xe lên cầu",
+    description: "Xe kêu dưới gầm, chảy dầu hay lệch lái thì phải nhìn từ bên dưới mới rõ.",
+  },
+  {
+    title: "Nâng khỏi mặt sàn",
+    description: "Bốn bánh treo tự do để kiểm tra phanh, lốp và độ rơ của từng bánh.",
+  },
+  {
+    title: "Soi kỹ dưới gầm",
+    description: "Xem giảm xóc, đường ống và các vết rò rỉ. Xe đang có dấu hiệu lạ thì gọi xưởng.",
+  },
+] as const;
+
+/** Ghi nguồn bắt buộc theo giấy phép CC BY 4.0 của mô hình xe. */
+export const MODEL_CREDIT = {
+  sourceUrl:
+    "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+  licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+} as const;
