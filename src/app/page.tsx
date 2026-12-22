@@ -1,11 +1,28 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import type { Metadata } from "next";
+import { Anton, Be_Vietnam_Pro } from "next/font/google";
+import { LandingPage } from "@/features/landing/components/LandingPage";
+
+const display = Anton({
+  weight: "400",
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-display",
+});
+const body = Be_Vietnam_Pro({
+  weight: ["400", "600", "700", "800"],
+  style: ["normal", "italic"],
+  subsets: ["latin", "vietnamese"],
+});
+
+export const metadata: Metadata = {
+  title: "Gara ô tô Cường Đạt – Sửa chữa ô tô tại Ân Thi, Hưng Yên",
+  description:
+    "Bảo dưỡng, sửa máy, điện và đồng sơn ô tô tại Ân Thi, Hưng Yên. Điện thoại 0386 829 366.",
+};
 
 export default function HomePage() {
-  return <main className="mx-auto max-w-6xl px-6 py-20">
-    <p className="mb-3 text-sm font-medium uppercase tracking-wider text-blue-700">Full-stack starter</p>
-    <h1 className="max-w-2xl text-4xl font-bold tracking-tight">Quản lý đơn hàng trong một ứng dụng Next.js</h1>
-    <p className="mt-5 max-w-2xl text-slate-600">Giao diện quản trị, API Route Handlers và PostgreSQL qua Prisma.</p>
-    <Button asChild className="mt-8"><Link href="/orders">Xem đơn hàng</Link></Button>
-  </main>;
+  return (
+    <div className={`${display.variable} ${body.className}`}>
+      <LandingPage />
+    </div>
+  );
 }

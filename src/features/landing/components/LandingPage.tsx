@@ -1,0 +1,158 @@
+import {
+  GARAGE_CONTACT,
+  NAV_LINKS,
+  OPENING_HOURS,
+  SERVICES,
+} from "@/features/landing/constants";
+import { GarageScene } from "./GarageScene";
+
+const FOCUS =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c4ef3a]";
+const PRIMARY_BUTTON = `inline-flex min-h-13 items-center justify-center rounded-lg bg-[#c4ef3a] px-6 font-semibold text-[#121314] transition-colors hover:bg-[#d6fa5c] ${FOCUS}`;
+const SECONDARY_BUTTON = `inline-flex min-h-13 items-center justify-center rounded-lg border border-[#a5abad] px-6 font-semibold text-[#ececea] transition-colors hover:border-white hover:bg-white/10 ${FOCUS}`;
+const HEADING =
+  "font-(family-name:--font-display) text-4xl leading-[1.25] text-balance sm:text-5xl sm:leading-[1.25]";
+const CONTAINER = "mx-auto w-full max-w-7xl px-5 sm:px-8";
+
+export function LandingPage() {
+  return (
+    <div className="min-h-dvh bg-[#121314] text-[#ececea]">
+      <header className={CONTAINER}>
+        <div className="flex min-h-20 items-center justify-between gap-6 border-b border-white/20">
+          <a
+            href="#dau-trang"
+            className={`text-2xl font-extrabold tracking-tight whitespace-nowrap italic sm:text-3xl ${FOCUS}`}
+          >
+            Cường Đạt
+          </a>
+          <nav aria-label="Điều hướng chính" className="hidden gap-9 md:flex">
+            {NAV_LINKS.map((link) => (
+              <a key={link.href} href={link.href} className={`hover:text-[#c4ef3a] ${FOCUS}`}>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <a
+            href={GARAGE_CONTACT.phoneHref}
+            className={`font-semibold whitespace-nowrap text-[#c4ef3a] md:hidden ${FOCUS}`}
+          >
+            {GARAGE_CONTACT.phoneDisplay}
+          </a>
+        </div>
+      </header>
+
+      <main id="dau-trang">
+        <section className="relative overflow-hidden lg:min-h-[min(calc(100dvh-5rem),56rem)]">
+          <div className="relative h-72 sm:h-96 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[62%]">
+            <GarageScene className="size-full" />
+            <div className="absolute inset-0 bg-linear-to-t from-[#121314] to-transparent to-30% lg:bg-linear-to-r lg:to-35%" />
+          </div>
+          <div
+            className={`${CONTAINER} relative flex flex-col justify-center pt-6 pb-16 lg:min-h-[min(calc(100dvh-5rem),56rem)] lg:py-16`}
+          >
+            <h1 className="font-(family-name:--font-display) text-[clamp(2.75rem,5.4vw,5.5rem)] leading-[1.22]">
+              <span className="block">Sửa đúng bệnh,</span>
+              <span className="block">chạy yên tâm</span>
+            </h1>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-[#c3c8ca]">
+              Bảo dưỡng, sửa máy, điện và đồng sơn ô tô tại Ân Thi, Hưng Yên.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href={GARAGE_CONTACT.phoneHref} className={PRIMARY_BUTTON}>
+                Gọi {GARAGE_CONTACT.phoneDisplay}
+              </a>
+              <a
+                href={GARAGE_CONTACT.directionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={SECONDARY_BUTTON}
+              >
+                Chỉ đường đến xưởng
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section id="dich-vu" className="scroll-mt-4 bg-[#1b1d1f] py-20 lg:py-28">
+          <div className={`${CONTAINER} grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-16`}>
+            <div>
+              <h2 className={HEADING}>Xe cần gì, xưởng làm nấy</h2>
+              <p className="mt-4 max-w-sm leading-relaxed text-[#c3c8ca]">
+                Chưa rõ xe hỏng ở đâu? Gọi và tả hiện tượng xe đang gặp, hoặc chạy thẳng đến xưởng.
+              </p>
+            </div>
+            <ul className="border-t border-white/20">
+              {SERVICES.map((service) => (
+                <li
+                  key={service.name}
+                  className="grid gap-2 border-b border-white/20 py-6 sm:grid-cols-[11rem_1fr] sm:gap-6"
+                >
+                  <h3 className="text-xl font-bold">{service.name}</h3>
+                  <p className="leading-relaxed text-[#c3c8ca]">{service.description}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="ban-do" className="scroll-mt-4 py-20 lg:py-28">
+          <div className={`${CONTAINER} grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-16`}>
+            <div>
+              <h2 className={HEADING}>Đường đến xưởng</h2>
+              <address className="mt-4 leading-relaxed text-[#c3c8ca] not-italic">
+                {GARAGE_CONTACT.address}
+                <br />
+                Điện thoại:{" "}
+                <a
+                  href={GARAGE_CONTACT.phoneHref}
+                  className={`font-semibold text-[#c4ef3a] underline-offset-4 hover:underline ${FOCUS}`}
+                >
+                  {GARAGE_CONTACT.phoneDisplay}
+                </a>
+              </address>
+
+              <h3 id="gio-mo-cua" className="mt-10 scroll-mt-8 text-xl font-bold">
+                Giờ mở cửa
+              </h3>
+              <dl className="mt-3 max-w-sm">
+                {OPENING_HOURS.map((item) => (
+                  <div
+                    key={item.day}
+                    className="flex justify-between gap-4 border-b border-white/20 py-3"
+                  >
+                    <dt className="text-[#c3c8ca]">{item.day}</dt>
+                    <dd className="font-semibold tabular-nums">{item.hours}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <a
+                href={GARAGE_CONTACT.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${PRIMARY_BUTTON} mt-8`}
+              >
+                Mở trong Google Maps
+              </a>
+            </div>
+            <iframe
+              title="Bản đồ Google đến xưởng sửa chữa ô tô Cường Đạt"
+              src={GARAGE_CONTACT.mapsEmbedUrl}
+              className="h-96 w-full rounded-xl border-0 bg-[#1b1d1f] lg:h-full lg:min-h-[32rem]"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-white/20 py-8 text-sm text-[#c3c8ca]">
+        <div className={`${CONTAINER} flex flex-wrap justify-between gap-3`}>
+          <p>{GARAGE_CONTACT.name}</p>
+          <p>{GARAGE_CONTACT.address}</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
