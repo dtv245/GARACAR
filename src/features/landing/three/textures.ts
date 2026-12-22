@@ -152,6 +152,24 @@ export function wallSign(text: string, fontFamily: string) {
   );
 }
 
+/** Biển tên xưởng gắn trên xe (không phải biển số). */
+export function namePlate(text: string, fontFamily: string) {
+  return asColor(
+    paint(512, 112, (context) => {
+      context.fillStyle = "#e9ebec";
+      context.fillRect(0, 0, 512, 112);
+      context.strokeStyle = "#1a1c1e";
+      context.lineWidth = 5;
+      context.strokeRect(8, 8, 496, 96);
+      context.font = `68px ${fontFamily}`;
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillStyle = "#15171a";
+      context.fillText(text, 256, 62, 440);
+    }),
+  );
+}
+
 /** Vệt tròn mờ dần: bóng dưới gầm và quầng đèn pha. */
 export function radialFade(inner: string, outer: string) {
   return asColor(

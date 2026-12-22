@@ -1,6 +1,7 @@
 import {
   ACESFilmicToneMapping,
   AdditiveBlending,
+  BoxGeometry,
   Color,
   DirectionalLight,
   Fog,
@@ -13,8 +14,8 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
-  PMREMGenerator,
   PointLight,
+  Raycaster,
   Scene,
   Sprite,
   SpriteMaterial,
@@ -25,45 +26,20 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { LIFT_HOTSPOTS } from "@/features/landing/constants";
+import { loadEnvironment, prefilter } from "./environment";
 import { buildLift } from "./lift";
 import { clamp01, getLiftPose, getScrollProgress } from "./lift-path";
-import { radialFade } from "./textures";
+import { namePlate, radialFade } from "./textures";
 import { buildUnderbody } from "./underbody";
 import { buildFloorReflection, buildWorkshop } from "./workshop";
 
 const MODEL_URL = "/landing/xe-cau-nang.glb";
 const WIDE = 1024;
+/** Xoay ánh sáng để dải đèn chạy dọc thân xe. */
+const ENVIRONMENT_TURN = 0.6;
+
 
 type Options = { onFail: () => void };
-
-/** Môi trường phản chiếu trên thân xe: xưởng tối với các dải đèn LED. */
-function buildEnvironment(renderer: WebGLRenderer) {
-  const room = new Scene();
-  room.background = new Color("#0d0f10");
-  const panel = (w: number, h: number, power: number, x: number, y: number, z: number) => {
-    const mesh = new Mesh(
-      new PlaneGeometry(w, h),
-      new MeshBasicMaterial({ color: new Color(power, power, power * 1.05) }),
-    );
-    mesh.position.set(x, y, z);
-    mesh.lookAt(0, 1, 0);
-    room.add(mesh);
-  };
-  panel(0.7, 9, 11, -3.3, 5, 0);
-  panel(0.7, 9, 11, 3.3, 5, 0);
-  panel(7, 0.7, 9, 0, 4.6, 5);
-  panel(7, 0.7, 9, 0, 4.6, -5);
-  panel(10, 1.5, 1.6, 9, 2.6, 0);
-  panel(10, 1.5, 1.6, -9, 2.6, 0);
-  panel(8, 1.4, 0.9, 0, 1.8, 9);
-  panel(6, 6, 0.3, 0, -3, 0);
-
-  const generator = new PMREMGenerator(renderer);
-  const target = generator.fromScene(room, 0.01);
-  generator.dispose();
-  disposeTree(room);
-  return target;
-}
 
 function disposeTree(root: Object3D) {
   const materials = new Set<Material>();
@@ -98,6 +74,28 @@ function rigWheels(car: Group) {
   return wheels;
 }
 
+/** Gắn biển tên sát mặt cản trước, dò vị trí bằng tia nên khớp với mọi mẫu xe. */
+function buildNamePlate(model: Object3D, font: string) {
+  model.updateMatrixWorld(true);
+  const surface = (y: number) =>
+    new Raycaster(new Vector3(0, y, 6), new Vector3(0, 0, -1)).intersectObject(model, true)[0]?.point.z ?? 2.4;
+  const [low, high] = [surface(0.37), surface(0.47)];
+  const plate = new Group();
+  const holder = new Mesh(
+    new BoxGeometry(0.56, 0.135, 0.018),
+    new MeshStandardMaterial({ color: "#0c0d0e", roughness: 0.5 }),
+  );
+  const face = new Mesh(
+    new PlaneGeometry(0.535, 0.115),
+    new MeshStandardMaterial({ map: namePlate("CƯỜNG ĐẠT", font), roughness: 0.35, metalness: 0.1 }),
+  );
+  face.position.z = 0.0095;
+  plate.add(holder, face);
+  plate.position.set(0, 0.42, Math.max(low, high) + 0.012);
+  plate.rotation.x = Math.atan2(high - low, 0.1);
+  return plate;
+}
+
 /** Dựng cảnh, chỉ vẽ khi có chuyển động. Trả về hàm dọn dẹp. */
 export async function mountLiftScene(
   section: HTMLElement,
@@ -108,8 +106,9 @@ export async function mountLiftScene(
   const signFont = getComputedStyle(canvas).getPropertyValue("--font-display").trim() || "sans-serif";
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const [{ scene: model }] = await Promise.all([
+  const [{ scene: model }, light] = await Promise.all([
     loader.loadAsync(MODEL_URL),
+    loadEnvironment(),
     document.fonts.load(`170px ${signFont}`, "CƯỜNG ĐẠT").catch(() => []),
   ]);
   if (signal.aborted) {
@@ -127,16 +126,21 @@ export async function mountLiftScene(
   const scene = new Scene();
   scene.background = new Color("#0e1011");
   scene.fog = new Fog("#0e1011", 13, 30);
-  const environment = buildEnvironment(renderer);
+  const environment = prefilter(renderer, light);
   scene.environment = environment.texture;
+  scene.environmentRotation.y = ENVIRONMENT_TURN;
 
   const car = new Group();
   car.add(model);
   const wheels = rigWheels(model);
   model.traverse((object) => {
-    if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
+    if (!(object instanceof Mesh)) return;
+    object.castShadow = object.receiveShadow = true;
+    const material = object.material as MeshStandardMaterial;
+    if (material.name === "headlight") material.emissiveIntensity = 7;
+    for (const texture of [material.map, material.normalMap]) if (texture) texture.anisotropy = 8;
   });
-  car.add(buildUnderbody());
+  car.add(buildUnderbody(), buildNamePlate(model, signFont));
 
   const glow = radialFade("rgba(225,238,255,0.9)", "rgba(225,238,255,0)");
   for (const side of [-1, 1]) {
@@ -193,7 +197,11 @@ export async function mountLiftScene(
   if (reflection) scene.add(reflection);
 
   const camera = new PerspectiveCamera(36, 1, 0.1, 60);
-  let pixelRatio = Math.min(window.devicePixelRatio, 1.75);
+  // Đang cuộn thì vẽ vừa phải cho mượt; dừng lại thì vẽ dày gấp đôi để xe nét căng.
+  const density = window.devicePixelRatio;
+  let movingRatio = small ? Math.min(density, 1.5) : Math.min(Math.max(density, 1.25), 1.5);
+  let stillRatio = Math.max(movingRatio, 2);
+  let pixelRatio = movingRatio;
   let wide = true;
   let width = 0;
   let height = 0;
@@ -211,6 +219,12 @@ export async function mountLiftScene(
     if (wide) camera.setViewOffset(width, height, -width * 0.19, 0, width, height);
     else camera.setViewOffset(width, height, 0, height * 0.19, width, height);
     camera.updateProjectionMatrix();
+  };
+
+  const setRatio = (ratio: number) => {
+    if (ratio === pixelRatio) return;
+    pixelRatio = ratio;
+    resize();
   };
 
   const readProgress = () => {
@@ -274,20 +288,28 @@ export async function mountLiftScene(
   };
 
   let request = 0;
+  let sharpen = 0;
   let last = 0;
   let slowFrames = 0;
   const lowerQuality = () => {
     // Máy yếu: bỏ phản chiếu sàn trước, sau đó giảm độ phân giải.
     if (reflection?.visible) reflection.visible = false;
-    else if (pixelRatio > 0.7) {
-      pixelRatio = Math.max(0.7, pixelRatio * 0.8);
-      resize();
+    else if (movingRatio > 0.7) {
+      movingRatio = Math.max(0.7, movingRatio * 0.8);
+      stillRatio = Math.max(movingRatio, 1);
+      setRatio(movingRatio);
     }
+  };
+  const refine = () => {
+    setRatio(stillRatio);
+    draw();
   };
   const tick = (now: number) => {
     request = 0;
     const elapsed = last ? now - last : 16;
     last = now;
+    clearTimeout(sharpen);
+    setRatio(movingRatio);
     slowFrames = elapsed > 30 && elapsed < 500 ? slowFrames + 1 : 0;
     if (slowFrames >= 8) {
       slowFrames = 0;
@@ -305,8 +327,10 @@ export async function mountLiftScene(
     }
     draw();
     fadeSteps();
-    if (settled) last = 0;
-    else request = requestAnimationFrame(tick);
+    if (settled) {
+      last = 0;
+      sharpen = window.setTimeout(refine, 140);
+    } else request = requestAnimationFrame(tick);
   };
   const invalidate = () => {
     request ||= requestAnimationFrame(tick);
@@ -339,6 +363,7 @@ export async function mountLiftScene(
   await renderer.compileAsync(scene, camera);
   const dispose = () => {
     cancelAnimationFrame(request);
+    clearTimeout(sharpen);
     visibility.disconnect();
     resizer.disconnect();
     window.removeEventListener("scroll", onScroll);

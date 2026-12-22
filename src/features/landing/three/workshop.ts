@@ -267,9 +267,12 @@ const FLOOR_SHADER = {
     void main() {
       vec2 uv = vUv.xy / vUv.w;
       vec3 sum = vec3(0.0);
+      // Lệch mẫu ngẫu nhiên theo điểm ảnh để vệt nhòe không thành sọc
+      float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      vec2 jitter = vec2(noise, fract(noise * 7.13)) - 0.5;
       for (int x = -2; x <= 2; x++)
         for (int y = -2; y <= 2; y++)
-          sum += min(texture2D(tDiffuse, uv + vec2(float(x) * 0.0018, float(y) * 0.0034)).rgb, vec3(2.0));
+          sum += min(texture2D(tDiffuse, uv + (vec2(float(x), float(y)) + jitter) * vec2(0.0018, 0.0034)).rgb, vec3(1.3));
       float slant = 1.0 - max(dot(normalize(cameraPosition - vWorld), vec3(0.0, 1.0, 0.0)), 0.0);
       gl_FragColor = vec4(sum / 25.0 * (0.05 + 0.42 * pow(slant, 3.0)), 1.0);
       #include <tonemapping_fragment>
@@ -279,10 +282,10 @@ const FLOOR_SHADER = {
 
 export function buildFloorReflection() {
   const reflector = new Reflector(new PlaneGeometry(HALF_WIDTH * 2, FRONT - BACK), {
-    textureWidth: 1024,
-    textureHeight: 512,
+    textureWidth: 1280,
+    textureHeight: 720,
     clipBias: 0.002,
-    multisample: 0,
+    multisample: 4,
     shader: FLOOR_SHADER,
   });
   Object.assign(reflector.material, { transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
