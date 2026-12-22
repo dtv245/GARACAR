@@ -56,7 +56,7 @@ export function LandingPage() {
         <section className="relative overflow-hidden lg:min-h-[min(calc(100dvh-5rem),56rem)]">
           <div className="relative h-72 sm:h-96 lg:absolute lg:inset-0 lg:h-auto">
             <Image
-              src="/landing/hero.jpg"
+              src="/landing/hero-xuong.jpg"
               alt="Ô tô trên cầu nâng trong xưởng sửa chữa"
               fill
               preload
