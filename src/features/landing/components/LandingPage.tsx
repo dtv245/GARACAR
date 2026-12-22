@@ -1,10 +1,10 @@
+import Image from "next/image";
 import {
   GARAGE_CONTACT,
   NAV_LINKS,
   OPENING_HOURS,
   SERVICES,
 } from "@/features/landing/constants";
-import { GarageScene } from "./GarageScene";
 
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c4ef3a]";
@@ -43,9 +43,16 @@ export function LandingPage() {
 
       <main id="dau-trang">
         <section className="relative overflow-hidden lg:min-h-[min(calc(100dvh-5rem),56rem)]">
-          <div className="relative h-72 sm:h-96 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[62%]">
-            <GarageScene className="size-full" />
-            <div className="absolute inset-0 bg-linear-to-t from-[#121314] to-transparent to-30% lg:bg-linear-to-r lg:to-35%" />
+          <div className="relative h-72 sm:h-96 lg:absolute lg:inset-0 lg:h-auto">
+            <Image
+              src="/landing/hero.jpg"
+              alt="Ô tô trên cầu nâng trong xưởng sửa chữa"
+              fill
+              preload
+              sizes="(min-width: 1024px) 100vw, 178vw"
+              className="object-cover object-[78%_50%] lg:object-[70%_50%]"
+            />
+            <div className="absolute inset-0 bg-linear-to-t from-[#121314] to-transparent to-30% lg:bg-linear-to-r lg:from-[#121314]/80 lg:to-55%" />
           </div>
           <div
             className={`${CONTAINER} relative flex flex-col justify-center pt-6 pb-16 lg:min-h-[min(calc(100dvh-5rem),56rem)] lg:py-16`}
@@ -80,6 +87,15 @@ export function LandingPage() {
               <p className="mt-4 max-w-sm leading-relaxed text-[#c3c8ca]">
                 Chưa rõ xe hỏng ở đâu? Gọi và tả hiện tượng xe đang gặp, hoặc chạy thẳng đến xưởng.
               </p>
+              <div className="relative mt-8 aspect-4/3 overflow-hidden rounded-xl">
+                <Image
+                  src="/landing/kiem-tra-may.jpg"
+                  alt="Thợ dùng máy chẩn đoán kiểm tra khoang động cơ ô tô"
+                  fill
+                  sizes="(min-width: 1024px) 40vw, 100vw"
+                  className="object-cover object-[62%_50%]"
+                />
+              </div>
             </div>
             <ul className="border-t border-white/20">
               {SERVICES.map((service) => (
