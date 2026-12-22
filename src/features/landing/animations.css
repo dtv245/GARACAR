@@ -1,0 +1,134 @@
+/* Hiệu ứng landing page. Chỉ chuyển động transform và opacity. */
+.landing {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --lime: #c4ef3a;
+}
+
+.landing [data-delay="1"] { --delay: 100ms; }
+.landing [data-delay="2"] { --delay: 200ms; }
+.landing [data-delay="3"] { --delay: 300ms; }
+
+/* Thanh điều hướng: nền co theo scaleY, nội dung dịch lên, nên không xô lệch trang. */
+.landing-nav { position: sticky; top: 0; z-index: 50; }
+.landing-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-bottom: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(18 19 20 / 0.72);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  transform-origin: top;
+}
+.landing-nav[data-scrolled]::before { opacity: 1; transform: scaleY(0.8); }
+.landing-nav[data-scrolled] .landing-nav-bar { border-color: transparent; transform: translateY(-8px); }
+
+.landing-nav-link { position: relative; padding-block: 0.25rem; }
+.landing-nav-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--lime);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.landing-nav-link[aria-current] { color: var(--lime); }
+.landing-nav-link[aria-current]::after { transform: scaleX(1); }
+
+/* Dòng dịch vụ */
+.landing-service { position: relative; }
+.landing-service::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1rem;
+  border: 1px solid rgb(196 239 58 / 0.6);
+  border-radius: 0.75rem;
+  box-shadow: 0 0 24px rgb(196 239 58 / 0.14);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Nút */
+.landing-button { position: relative; overflow: hidden; }
+.landing-button::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / var(--shine, 0.6)), transparent);
+  opacity: 0;
+  transform: translateX(-110%) skewX(-18deg);
+  pointer-events: none;
+}
+.landing-button-outline { --shine: 0.22; }
+
+/* Nút gọi nhanh */
+.landing-fab {
+  position: fixed;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 40;
+}
+.landing-fab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--lime);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-nav::before,
+  .landing-nav-bar {
+    transition: transform 300ms var(--ease-out), opacity 300ms var(--ease-out);
+  }
+  .landing-nav-link::after { transition: transform 300ms var(--ease-out); }
+
+  /* Hero chạy bằng CSS thuần nên không phải chờ JS. */
+  .landing [data-hero] { animation: landing-rise 700ms var(--ease-out) var(--delay, 0ms) backwards; }
+
+  /* Chỉ ẩn khi JS đã sẵn sàng: JS lỗi hoặc bị tắt thì nội dung vẫn hiện. */
+  .landing[data-motion="ready"] [data-reveal]:not(.is-visible) { opacity: 0; }
+  .landing[data-motion="ready"] [data-reveal].is-visible {
+    animation: landing-rise 700ms var(--ease-out) var(--delay, 0ms) backwards;
+  }
+
+  .landing-service,
+  .landing-service h3 { transition: transform 300ms var(--ease-out); }
+  .landing-service::before { transition: opacity 300ms var(--ease-out); }
+
+  .landing-button,
+  .landing-fab { transition: transform 200ms var(--ease-out); }
+  .landing-button:active,
+  .landing-fab:active { transform: scale(0.97); }
+
+  .landing-fab::before { animation: landing-pulse 2.8s var(--ease-out) infinite; }
+  .landing-fab:hover::before { animation-play-state: paused; }
+
+  @media (hover: hover) {
+    .landing-service:hover { transform: translateY(-4px); }
+    .landing-service:hover h3 { transform: translateX(6px); }
+    .landing-button:hover::after { animation: landing-shine 750ms var(--ease-out); }
+  }
+}
+
+@media (hover: hover) {
+  .landing-service:hover::before { opacity: 1; }
+}
+
+@keyframes landing-rise {
+  from { opacity: 0; transform: translateY(24px); }
+}
+@keyframes landing-shine {
+  from { opacity: 1; transform: translateX(-110%) skewX(-18deg); }
+  to { opacity: 1; transform: translateX(330%) skewX(-18deg); }
+}
+@keyframes landing-pulse {
+  0% { opacity: 0.6; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(1.55); }
+}

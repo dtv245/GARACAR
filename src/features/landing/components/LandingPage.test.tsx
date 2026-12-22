@@ -14,7 +14,7 @@ describe("LandingPage", () => {
 
   it("có nút gọi điện, chỉ đường và liên kết Google Maps của xưởng", () => {
     render(<LandingPage />);
-    expect(screen.getByRole("link", { name: /^Gọi/ })).toHaveAttribute("href", "tel:+84386829366");
+    expect(screen.getByRole("link", { name: /^Gọi 0386/ })).toHaveAttribute("href", "tel:+84386829366");
     expect(screen.getByRole("link", { name: /Chỉ đường/ })).toHaveAttribute(
       "href",
       expect.stringContaining("destination=20.8108089%2C106.0785961"),
