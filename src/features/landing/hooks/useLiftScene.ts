@@ -6,7 +6,18 @@ function canRun3D() {
   return Boolean(document.createElement("canvas").getContext("webgl2"));
 }
 
-/** Tải Three.js khi khách cuộn gần tới; không chạy được thì chuyển sang ảnh tĩnh. */
+/** Chờ trang tải xong và trình duyệt rảnh, để ảnh và chữ luôn hiện trước. */
+async function whenIdle() {
+  if (document.readyState !== "complete") {
+    await new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
+  }
+  await new Promise<void>((resolve) => {
+    if ("requestIdleCallback" in window) window.requestIdleCallback(() => resolve(), { timeout: 1500 });
+    else setTimeout(resolve, 200);
+  });
+}
+
+/** Tải Three.js khi phần đầu trang ở gần màn hình; không chạy được thì chuyển sang ảnh tĩnh. */
 export function useLiftScene(canvasRef: RefObject<HTMLCanvasElement | null>) {
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -29,6 +40,8 @@ export function useLiftScene(canvasRef: RefObject<HTMLCanvasElement | null>) {
         if (!entry.isIntersecting) return;
         observer.disconnect();
         try {
+          await whenIdle();
+          if (abort.signal.aborted) return;
           const { mountLiftScene } = await import("@/features/landing/three/lift-scene");
           if (abort.signal.aborted) return;
           dispose = await mountLiftScene(

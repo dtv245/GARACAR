@@ -1,12 +1,11 @@
 import {
   ACESFilmicToneMapping,
-  BoxGeometry,
-  CanvasTexture,
-  CircleGeometry,
+  AdditiveBlending,
   Color,
-  CylinderGeometry,
   DirectionalLight,
+  Fog,
   Group,
+  Material,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -17,121 +16,86 @@ import {
   PMREMGenerator,
   PointLight,
   Scene,
+  Sprite,
+  SpriteMaterial,
+  Texture,
+  Vector3,
   WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { LIFT_HOTSPOTS } from "@/features/landing/constants";
+import { buildLift } from "./lift";
 import { clamp01, getLiftPose, getScrollProgress } from "./lift-path";
+import { radialFade } from "./textures";
+import { buildUnderbody } from "./underbody";
+import { buildFloorReflection, buildWorkshop } from "./workshop";
 
 const MODEL_URL = "/landing/xe-cau-nang.glb";
-const POST_X = 1.95;
-const POST_HEIGHT = 4.3;
-const LIME = "#a9d61c";
+const WIDE = 1024;
 
 type Options = { onFail: () => void };
-
-function box(size: [number, number, number], position: [number, number, number], material: MeshStandardMaterial) {
-  const mesh = new Mesh(new BoxGeometry(...size), material);
-  mesh.position.set(...position);
-  mesh.castShadow = true;
-  return mesh;
-}
-
-/** Vệt sáng tròn mờ dần: dùng làm sàn hòa vào nền trang và bóng dưới gầm. */
-function radialTexture(inner: string, outer: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const context = canvas.getContext("2d")!;
-  const gradient = context.createRadialGradient(128, 128, 0, 128, 128, 128);
-  gradient.addColorStop(0, inner);
-  gradient.addColorStop(1, outer);
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 256, 256);
-  return new CanvasTexture(canvas);
-}
-
-/** Hai trụ cố định và cụm tay nâng di chuyển theo xe. */
-function buildLift() {
-  const steel = new MeshStandardMaterial({ color: "#4a5056", metalness: 0.5, roughness: 0.45 });
-  const lime = new MeshStandardMaterial({ color: LIME, metalness: 0.2, roughness: 0.4 });
-  const rubber = new MeshStandardMaterial({ color: "#0c0d0e", roughness: 0.9 });
-  const frame = new Group();
-  const carriage = new Group();
-
-  for (const side of [-1, 1]) {
-    const x = side * POST_X;
-    frame.add(
-      box([0.1, POST_HEIGHT, 0.34], [x + side * 0.1, POST_HEIGHT / 2, 0], steel),
-      box([0.2, POST_HEIGHT, 0.07], [x, POST_HEIGHT / 2, 0.15], steel),
-      box([0.2, POST_HEIGHT, 0.07], [x, POST_HEIGHT / 2, -0.15], steel),
-      box([0.6, 0.04, 0.7], [x, 0.02, 0], steel),
-    );
-    carriage.add(box([0.16, 0.7, 0.22], [x - side * 0.04, 0.32, 0], lime));
-
-    for (const end of [-1, 1]) {
-      const from = { x: x - side * 0.1, z: end * 0.08 };
-      const to = { x: side * 0.82, z: end * 0.86 };
-      const length = Math.hypot(to.x - from.x, to.z - from.z);
-      const arm = box([length, 0.09, 0.13], [(from.x + to.x) / 2, 0.02, (from.z + to.z) / 2], lime);
-      arm.rotation.y = -Math.atan2(to.z - from.z, to.x - from.x);
-      const pad = new Mesh(new CylinderGeometry(0.09, 0.09, 0.07, 20), rubber);
-      pad.position.set(to.x, 0.09, to.z);
-      carriage.add(arm, pad);
-    }
-  }
-  frame.add(box([POST_X * 2 + 0.4, 0.14, 0.2], [0, POST_HEIGHT, 0], steel));
-  return { frame, carriage };
-}
-
-function buildTubes(intensity: number) {
-  const group = new Group();
-  const material = new MeshBasicMaterial({ color: new Color(intensity, intensity, intensity * 1.04) });
-  for (const [x, z] of [[-3.1, 0], [3.1, 0], [0, -3.4], [0, 3.4]] as const) {
-    const tube = new Mesh(new BoxGeometry(x === 0 ? 3.6 : 0.1, 0.06, x === 0 ? 0.1 : 5), material);
-    tube.position.set(x, 4.7, z);
-    group.add(tube);
-  }
-  return group;
-}
 
 /** Môi trường phản chiếu trên thân xe: xưởng tối với các dải đèn LED. */
 function buildEnvironment(renderer: WebGLRenderer) {
   const room = new Scene();
-  room.background = new Color("#0b0c0d");
-  const panel = (w: number, h: number, power: number, place: (mesh: Mesh) => void) => {
+  room.background = new Color("#0d0f10");
+  const panel = (w: number, h: number, power: number, x: number, y: number, z: number) => {
     const mesh = new Mesh(
       new PlaneGeometry(w, h),
       new MeshBasicMaterial({ color: new Color(power, power, power * 1.05) }),
     );
-    place(mesh);
+    mesh.position.set(x, y, z);
     mesh.lookAt(0, 1, 0);
     room.add(mesh);
   };
-  panel(1, 9, 9, (m) => m.position.set(-3, 5.2, 0));
-  panel(1, 9, 9, (m) => m.position.set(3, 5.2, 0));
-  panel(7, 0.9, 7, (m) => m.position.set(0, 4.6, 5));
-  panel(7, 0.9, 7, (m) => m.position.set(0, 4.6, -5));
-  panel(10, 2.4, 1.8, (m) => m.position.set(9, 1.4, 0));
-  panel(10, 2.4, 1.8, (m) => m.position.set(-9, 1.4, 0));
-  panel(10, 2, 1.2, (m) => m.position.set(0, 1.6, 9));
-  panel(6, 6, 0.35, (m) => m.position.set(0, -3, 0));
+  panel(0.7, 9, 11, -3.3, 5, 0);
+  panel(0.7, 9, 11, 3.3, 5, 0);
+  panel(7, 0.7, 9, 0, 4.6, 5);
+  panel(7, 0.7, 9, 0, 4.6, -5);
+  panel(10, 1.5, 1.6, 9, 2.6, 0);
+  panel(10, 1.5, 1.6, -9, 2.6, 0);
+  panel(8, 1.4, 0.9, 0, 1.8, 9);
+  panel(6, 6, 0.3, 0, -3, 0);
 
   const generator = new PMREMGenerator(renderer);
-  const target = generator.fromScene(room, 0.02);
+  const target = generator.fromScene(room, 0.01);
   generator.dispose();
   disposeTree(room);
   return target;
 }
 
 function disposeTree(root: Object3D) {
+  const materials = new Set<Material>();
   root.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
+    if (!(object instanceof Mesh || object instanceof Sprite)) return;
     object.geometry.dispose();
-    for (const material of [object.material].flat()) {
-      material.map?.dispose();
-      material.dispose();
-    }
+    for (const material of [object.material].flat()) materials.add(material);
+    if ("getRenderTarget" in object) (object as unknown as { dispose: () => void }).dispose();
   });
+  for (const material of materials) {
+    for (const value of Object.values(material)) if (value instanceof Texture) value.dispose();
+    material.dispose();
+  }
+}
+
+/** Tách bánh xe ra trục riêng để quay được khi xe đã nhấc khỏi sàn. */
+function rigWheels(car: Group) {
+  const wheels: { pivot: Group; axis: Vector3 }[] = [];
+  const nodes: Object3D[] = [];
+  car.traverse((object) => {
+    if (Array.isArray(object.userData.axis)) nodes.push(object);
+  });
+  car.updateMatrixWorld(true);
+  for (const node of nodes) {
+    const pivot = new Group();
+    pivot.position.fromArray(node.userData.center);
+    car.add(pivot);
+    pivot.updateMatrixWorld(true);
+    pivot.attach(node);
+    wheels.push({ pivot, axis: new Vector3().fromArray(node.userData.axis).normalize() });
+  }
+  return wheels;
 }
 
 /** Dựng cảnh, chỉ vẽ khi có chuyển động. Trả về hàm dọn dẹp. */
@@ -141,140 +105,204 @@ export async function mountLiftScene(
   { onFail }: Options,
   signal: AbortSignal,
 ): Promise<() => void> {
+  const signFont = getComputedStyle(canvas).getPropertyValue("--font-display").trim() || "sans-serif";
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const { scene: car } = await loader.loadAsync(MODEL_URL);
+  const [{ scene: model }] = await Promise.all([
+    loader.loadAsync(MODEL_URL),
+    document.fonts.load(`170px ${signFont}`, "CƯỜNG ĐẠT").catch(() => []),
+  ]);
   if (signal.aborted) {
-    disposeTree(car);
+    disposeTree(model);
     return () => {};
   }
 
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
 
   const scene = new Scene();
+  scene.background = new Color("#0e1011");
+  scene.fog = new Fog("#0e1011", 13, 30);
   const environment = buildEnvironment(renderer);
   scene.environment = environment.texture;
 
-  car.traverse((object) => {
+  const car = new Group();
+  car.add(model);
+  const wheels = rigWheels(model);
+  model.traverse((object) => {
     if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
   });
-  const { frame, carriage } = buildLift();
+  car.add(buildUnderbody());
 
-  const floor = new Mesh(
-    new CircleGeometry(9, 64),
-    new MeshStandardMaterial({
-      color: "#33373a",
-      metalness: 0.35,
-      roughness: 0.42,
-      transparent: true,
-      alphaMap: radialTexture("#ffffff", "#000000"),
-    }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
+  const glow = radialFade("rgba(225,238,255,0.9)", "rgba(225,238,255,0)");
+  for (const side of [-1, 1]) {
+    const flare = new Sprite(
+      new SpriteMaterial({ map: glow, blending: AdditiveBlending, transparent: true, opacity: 0.3, depthWrite: false }),
+    );
+    flare.position.set(side * 0.62, 0.67, 2.24);
+    flare.scale.set(0.75, 0.3, 1);
+    car.add(flare);
+  }
+
+  const { frame, carriage } = buildLift();
+  const workshop = buildWorkshop(signFont);
+  // Tường và đồ đạc chỉ nhận ít ánh sáng môi trường để xe nổi bật.
+  workshop.traverse((object) => {
+    if (object instanceof Mesh && object.material instanceof MeshStandardMaterial) {
+      object.material.envMap = environment.texture;
+      object.material.envMapIntensity = object.material.metalness > 0.4 ? 0.55 : 0.3;
+    }
+  });
 
   const contact = new Mesh(
-    new PlaneGeometry(3.6, 6),
+    new PlaneGeometry(3.4, 6),
     new MeshBasicMaterial({
-      map: radialTexture("rgba(0,0,0,0.95)", "rgba(0,0,0,0)"),
+      map: radialFade("rgba(0,0,0,0.95)", "rgba(0,0,0,0)"),
       transparent: true,
       depthWrite: false,
     }),
   );
   contact.rotation.x = -Math.PI / 2;
-  contact.position.y = 0.012;
+  contact.position.y = 0.006;
 
-  const key = new DirectionalLight("#f2f7ff", 2.2);
-  key.position.set(2.5, 8, 3);
+  const key = new DirectionalLight("#f2f7ff", 1.7);
+  key.position.set(2.2, 9, 2.6);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 14 });
-  key.shadow.normalBias = 0.03;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 14 });
+  key.shadow.normalBias = 0.025;
 
   // Đèn soi gầm, sáng dần khi xe lên cao.
-  const inspection = new PointLight("#ffe2b8", 0, 7, 1.6);
-  inspection.position.set(0, 0.35, -0.4);
+  const inspection = [
+    [-0.9, 0.35, 2.1],
+    [0.8, 0.3, -0.6],
+  ].map(([x, y, z]) => {
+    const light = new PointLight("#ffe6c4", 0, 6, 1.7);
+    light.position.set(x, y, z);
+    return light;
+  });
 
-  scene.add(car, frame, carriage, floor, contact, buildTubes(3.2), key, inspection);
+  scene.add(car, frame, carriage, workshop, contact, key, ...inspection);
 
-  const camera = new PerspectiveCamera(34, 1, 0.1, 60);
+  const small = window.matchMedia("(max-width: 1023px)").matches;
+  const reflection = small ? null : buildFloorReflection();
+  if (reflection) scene.add(reflection);
+
+  const camera = new PerspectiveCamera(36, 1, 0.1, 60);
   let pixelRatio = Math.min(window.devicePixelRatio, 1.75);
   let wide = true;
+  let width = 0;
+  let height = 0;
 
   const resize = () => {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
     if (!width || !height) return;
-    wide = width >= 1024;
+    wide = width >= WIDE;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    camera.fov = wide ? 36 : 46;
     // Chừa chỗ cho chữ: bên trái trên máy tính, bên dưới trên điện thoại.
-    if (wide) camera.setViewOffset(width, height, -width * 0.17, 0, width, height);
-    else camera.setViewOffset(width, height, 0, height * 0.17, width, height);
+    if (wide) camera.setViewOffset(width, height, -width * 0.19, 0, width, height);
+    else camera.setViewOffset(width, height, 0, height * 0.19, width, height);
     camera.updateProjectionMatrix();
   };
 
   const readProgress = () => {
-    const { top, height } = section.getBoundingClientRect();
-    return getScrollProgress(top, height, window.innerHeight);
+    const rect = section.getBoundingClientRect();
+    return getScrollProgress(rect.top, rect.height, window.innerHeight);
   };
 
   // Điện thoại: chữ mờ dần trước khi trôi lên đè vào xe.
   const stage = canvas.parentElement!;
   const steps = [...section.querySelectorAll<HTMLElement>(".lift-step")];
   const fadeSteps = () => {
-    const stageTop = stage.getBoundingClientRect().top;
+    const { top, height: stageHeight } = stage.getBoundingClientRect();
     for (const step of steps) {
-      const text = step.firstElementChild!.getBoundingClientRect().top - stageTop;
-      const opacity = wide ? 1 : clamp01((text / stage.clientHeight - 0.48) / 0.12);
-      step.style.opacity = String(opacity);
+      const bottom = step.lastElementChild!.getBoundingClientRect().bottom - top;
+      step.style.opacity = wide ? "" : String(clamp01((bottom / stageHeight - 0.68) / 0.16));
     }
   };
 
+  const tags = [...section.querySelectorAll<HTMLElement>("[data-hotspot]")];
+  const point = new Vector3();
+  const placeTags = (progress: number, lift: number) => {
+    LIFT_HOTSPOTS.forEach(({ position, from, to }, index) => {
+      const tag = tags[index];
+      if (!tag) return;
+      const opacity = clamp01((progress - from) / 0.05) * clamp01((to - progress) / 0.05);
+      tag.style.opacity = String(opacity);
+      if (!opacity) return;
+      point.set(position[0], position[1] + lift, position[2]).project(camera);
+      const x = ((point.x + 1) / 2) * width;
+      const y = ((1 - point.y) / 2) * height;
+      tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    });
+  };
+
   let current = readProgress();
+  let sway = 0;
+  let swayTarget = 0;
+  let shadowLift = -1;
   const draw = () => {
     const pose = getLiftPose(current);
     car.position.y = pose.lift;
     carriage.position.y = pose.lift;
-    contact.material.opacity = 1 - pose.lift * 0.32;
-    contact.scale.setScalar(1 + pose.lift * 0.12);
-    inspection.intensity = pose.lift * 9;
+    contact.material.opacity = clamp01(1 - pose.lift * 0.42);
+    for (const light of inspection) light.intensity = pose.lift * 5.5;
+    // Bánh quay chậm khi đã rời sàn
+    const spin = Math.max(0, pose.lift - 0.35) * 2.6;
+    for (const { pivot, axis } of wheels) pivot.quaternion.setFromAxisAngle(axis, spin);
+    if (pose.lift !== shadowLift) {
+      shadowLift = pose.lift;
+      renderer.shadowMap.needsUpdate = true;
+    }
 
     // Màn hình dọc hẹp hơn nên lùi máy quay để thấy trọn xe.
-    const distance = pose.distance * (wide ? 1.12 : Math.max(1, 1.08 / camera.aspect));
-    camera.position.set(
-      Math.sin(pose.angle) * distance,
-      pose.height,
-      Math.cos(pose.angle) * distance,
-    );
+    const distance = pose.distance * (wide ? 1.06 : Math.max(1, 0.8 / camera.aspect));
+    const angle = pose.angle + sway;
+    camera.position.set(Math.sin(angle) * distance, pose.height, Math.cos(angle) * distance);
     camera.lookAt(0, pose.target, 0);
+    camera.updateMatrixWorld();
     renderer.render(scene, camera);
+    placeTags(current, pose.lift);
   };
 
   let request = 0;
   let last = 0;
   let slowFrames = 0;
+  const lowerQuality = () => {
+    // Máy yếu: bỏ phản chiếu sàn trước, sau đó giảm độ phân giải.
+    if (reflection?.visible) reflection.visible = false;
+    else if (pixelRatio > 0.7) {
+      pixelRatio = Math.max(0.7, pixelRatio * 0.8);
+      resize();
+    }
+  };
   const tick = (now: number) => {
     request = 0;
     const elapsed = last ? now - last : 16;
     last = now;
-    // Máy yếu: giảm độ phân giải thay vì để giật.
-    slowFrames = elapsed > 34 && elapsed < 500 ? slowFrames + 1 : 0;
-    if (slowFrames >= 8 && pixelRatio > 0.75) {
-      pixelRatio = Math.max(0.75, pixelRatio * 0.75);
+    slowFrames = elapsed > 30 && elapsed < 500 ? slowFrames + 1 : 0;
+    if (slowFrames >= 8) {
       slowFrames = 0;
-      resize();
+      lowerQuality();
     }
 
+    const ease = 1 - Math.exp(-Math.min(elapsed, 100) / 110);
     const target = readProgress();
-    current += (target - current) * (1 - Math.exp(-Math.min(elapsed, 100) / 110));
-    const settled = Math.abs(target - current) < 0.0004;
-    if (settled) current = target;
+    current += (target - current) * ease;
+    sway += (swayTarget - sway) * ease * 0.5;
+    const settled = Math.abs(target - current) < 0.0003 && Math.abs(swayTarget - sway) < 0.0003;
+    if (settled) {
+      current = target;
+      sway = swayTarget;
+    }
     draw();
     fadeSteps();
     if (settled) last = 0;
@@ -292,6 +320,12 @@ export async function mountLiftScene(
   const onScroll = () => {
     if (visible) invalidate();
   };
+  // Rê chuột thì góc nhìn lệch nhẹ theo.
+  const onPointer = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse" || !visible) return;
+    swayTarget = (event.clientX / window.innerWidth - 0.5) * 0.12;
+    invalidate();
+  };
   const resizer = new ResizeObserver(() => {
     resize();
     invalidate();
@@ -302,22 +336,28 @@ export async function mountLiftScene(
   };
 
   resize();
+  await renderer.compileAsync(scene, camera);
+  const dispose = () => {
+    cancelAnimationFrame(request);
+    visibility.disconnect();
+    resizer.disconnect();
+    window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("pointermove", onPointer);
+    canvas.removeEventListener("webglcontextlost", onLost);
+    for (const step of steps) step.style.opacity = "";
+    for (const tag of tags) tag.style.opacity = "0";
+    disposeTree(scene);
+    environment.dispose();
+    renderer.dispose();
+  };
+  if (signal.aborted) return dispose;
+
   draw();
   fadeSteps();
   visibility.observe(section);
   resizer.observe(canvas);
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("pointermove", onPointer, { passive: true });
   canvas.addEventListener("webglcontextlost", onLost);
-
-  return () => {
-    cancelAnimationFrame(request);
-    visibility.disconnect();
-    resizer.disconnect();
-    window.removeEventListener("scroll", onScroll);
-    canvas.removeEventListener("webglcontextlost", onLost);
-    for (const step of steps) step.style.opacity = "";
-    disposeTree(scene);
-    environment.dispose();
-    renderer.dispose();
-  };
+  return dispose;
 }

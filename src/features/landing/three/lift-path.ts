@@ -13,12 +13,16 @@ export type LiftPose = {
 type Keyframe = LiftPose & { at: number };
 
 export const LIFT_KEYFRAMES: readonly Keyframe[] = [
-  { at: 0, lift: 0, angle: 0.72, distance: 7, height: 1.6, target: 0.7 },
-  { at: 0.1, lift: 0, angle: 0.68, distance: 6.9, height: 1.5, target: 0.7 },
-  // Đi vòng qua đầu xe để trụ cầu không che thân xe.
-  { at: 0.5, lift: 1.7, angle: 0.12, distance: 7.2, height: 1.5, target: 1.85 },
-  { at: 0.88, lift: 1.85, angle: -0.6, distance: 7.2, height: 0.4, target: 2.05 },
-  { at: 1, lift: 1.85, angle: -0.68, distance: 7.4, height: 0.42, target: 2.05 },
+  // Toàn cảnh xưởng
+  { at: 0, lift: 0, angle: 0.74, distance: 7.3, height: 1.5, target: 1 },
+  { at: 0.08, lift: 0, angle: 0.72, distance: 7.1, height: 1.45, target: 0.95 },
+  // Cận tay nâng chạm sườn xe
+  { at: 0.3, lift: 0.12, angle: 0.95, distance: 6.8, height: 0.7, target: 0.7 },
+  // Đi vòng qua đầu xe để trụ cầu không che thân xe
+  { at: 0.63, lift: 1.65, angle: 0.16, distance: 7.1, height: 1.5, target: 1.85 },
+  // Chui xuống nhìn gầm
+  { at: 0.95, lift: 1.85, angle: -0.5, distance: 6.2, height: 0.42, target: 1.85 },
+  { at: 1, lift: 1.85, angle: -0.54, distance: 6.2, height: 0.42, target: 1.85 },
 ];
 
 const smooth = (t: number) => t * t * (3 - 2 * t);

@@ -65,3 +65,13 @@ export const MODEL_CREDIT = {
     "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
   licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
 } as const;
+
+/** Nhãn gắn vào chi tiết xe trong cảnh 3D: tọa độ theo xe (m), khoảng hiện theo tiến độ cuộn. */
+export const LIFT_HOTSPOTS = [
+  { label: "Tay nâng", position: [0.95, 0.05, 0.75], from: 0.2, to: 0.4 },
+  { label: "Phanh", position: [1.12, 0.42, 1.4], from: 0.5, to: 0.72 },
+  { label: "Lốp", position: [-1.14, 0.22, 1.5], from: 0.5, to: 0.72 },
+  { label: "Cácte dầu", position: [0, 0, 1.1], from: 0.86, to: 1.1 },
+  { label: "Giảm xóc", position: [-0.68, 0.35, 1.55], from: 0.86, to: 1.1 },
+  { label: "Ống xả", position: [0.3, 0.02, -0.5], from: 0.86, to: 1.1 },
+] as const;

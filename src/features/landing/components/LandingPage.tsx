@@ -55,47 +55,33 @@ export function LandingPage() {
       </header>
 
       <main id="dau-trang" className="scroll-mt-20">
-        <section className="relative overflow-hidden lg:min-h-[min(calc(100dvh-5rem),56rem)]">
-          <div className="relative h-72 sm:h-96 lg:absolute lg:inset-0 lg:h-auto">
-            <Image
-              src="/landing/hero-xuong.jpg"
-              alt="Ô tô trên cầu nâng trong xưởng sửa chữa"
-              fill
-              preload
-              sizes="(min-width: 1024px) 100vw, 178vw"
-              className="object-cover object-[78%_50%] lg:object-[70%_50%]"
-            />
-            <div className="absolute inset-0 bg-linear-to-t from-[#121314] to-transparent to-30% lg:bg-linear-to-r lg:from-[#121314]/80 lg:to-55%" />
-          </div>
-          <div
-            className={`${CONTAINER} relative flex flex-col justify-center pt-6 pb-16 lg:min-h-[min(calc(100dvh-5rem),56rem)] lg:py-16`}
-          >
-            <h1 data-hero className="font-(family-name:--font-display) text-[clamp(2.75rem,5.4vw,5.5rem)] leading-[1.22]">
-              <span className="block">Sửa đúng bệnh,</span>
-              <span className="block">chạy yên tâm</span>
-            </h1>
-            <p data-hero data-delay="1" className="mt-5 max-w-md text-lg leading-relaxed text-[#c3c8ca]">
-              Bảo dưỡng, sửa máy, điện và đồng sơn ô tô tại Ân Thi, Hưng Yên.
-            </p>
-            <div data-hero data-delay="2" className="mt-8 flex flex-wrap gap-3">
-              <a href={GARAGE_CONTACT.phoneHref} className={PRIMARY_BUTTON}>
-                Gọi {GARAGE_CONTACT.phoneDisplay}
-              </a>
-              <a
-                href={GARAGE_CONTACT.directionsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={SECONDARY_BUTTON}
-              >
-                Chỉ đường đến xưởng
-              </a>
-            </div>
-          </div>
-        </section>
-
         <LiftSection
           containerClassName={CONTAINER}
           headingClassName={HEADING}
+          intro={
+            <>
+              <h1 data-hero className="font-(family-name:--font-display) text-[clamp(2.75rem,5.4vw,5.5rem)] leading-[1.22]">
+                <span className="block">Sửa đúng bệnh,</span>
+                <span className="block">chạy yên tâm</span>
+              </h1>
+              <p data-hero data-delay="1" className="mt-5 max-w-md text-lg leading-relaxed text-[#c3c8ca]">
+                Bảo dưỡng, sửa máy, điện và đồng sơn ô tô tại Ân Thi, Hưng Yên.
+              </p>
+              <div data-hero data-delay="2" className="mt-8 flex flex-wrap gap-3">
+                <a href={GARAGE_CONTACT.phoneHref} className={PRIMARY_BUTTON}>
+                  Gọi {GARAGE_CONTACT.phoneDisplay}
+                </a>
+                <a
+                  href={GARAGE_CONTACT.directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={SECONDARY_BUTTON}
+                >
+                  Chỉ đường đến xưởng
+                </a>
+              </div>
+            </>
+          }
           action={
             <a href={GARAGE_CONTACT.phoneHref} className={PRIMARY_BUTTON}>
               Gọi xưởng

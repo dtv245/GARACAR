@@ -1,27 +1,79 @@
-/* Cuộn để nâng xe. Mặc định là ảnh tĩnh kèm chữ; chỉ bật cảnh dài khi có JS và cho phép chuyển động. */
-.lift-canvas { display: none; }
-.lift-stage { position: relative; aspect-ratio: 16 / 9; max-height: 80dvh; width: 100%; overflow: hidden; }
+/* Cảnh 3D đầu trang. Mặc định là ảnh tĩnh kèm chữ; chỉ kéo dài để cuộn khi có JS và cho phép chuyển động. */
+.lift { margin-top: -5rem; }
+.lift-stage {
+  position: relative;
+  height: min(100dvh, 60rem);
+  overflow: hidden;
+  background: #0e1011;
+}
+.lift-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #121314 14%, rgb(18 19 20 / 0.78) 38%, transparent 60%);
+  pointer-events: none;
+}
+.lift-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.lift[data-lift="ready"] .lift-canvas { opacity: 1; }
+.lift-steps { position: relative; margin-top: calc(-1 * min(100dvh, 60rem)); }
 .lift-step { padding-block: 1.5rem; }
+.lift-step:first-child {
+  display: flex;
+  min-height: min(100dvh, 60rem);
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-block: 6rem 4rem;
+}
+
+.lift-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.lift-tag::before {
+  content: "";
+  position: absolute;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin: -0.3125rem;
+  border: 2px solid #121314;
+  border-radius: 50%;
+  background: #c4ef3a;
+  box-shadow: 0 0 0 4px rgb(196 239 58 / 0.3);
+}
+.lift-tag span {
+  position: absolute;
+  bottom: 0.875rem;
+  left: 0.875rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  background: rgb(18 19 20 / 0.88);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lift-tag[data-hotspot="Ống xả"] span { top: 0.875rem; bottom: auto; }
+
+@media (min-width: 1024px) {
+  .lift-step:first-child { justify-content: center; padding-block: 5rem 0; }
+  .lift-stage::after {
+    background: linear-gradient(to right, rgb(18 19 20 / 0.94) 4%, rgb(18 19 20 / 0.7) 26%, transparent 50%);
+  }
+}
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .lift:not([data-lift="off"]) .lift-stage {
-    position: sticky;
-    top: 0;
-    aspect-ratio: auto;
-    height: 100dvh;
-    max-height: none;
-  }
-  .lift:not([data-lift="off"]) .lift-poster { display: none; }
-  .lift:not([data-lift="off"]) .lift-canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .lift[data-lift="ready"] .lift-canvas { opacity: 1; }
-
-  .lift:not([data-lift="off"]) .lift-steps { position: relative; margin-top: -100dvh; }
+  .lift-canvas { transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .lift:not([data-lift="off"]) .lift-stage { position: sticky; top: 0; height: 100dvh; }
+  .lift:not([data-lift="off"]) .lift-steps { margin-top: -100dvh; }
   .lift:not([data-lift="off"]) .lift-step {
     display: flex;
     min-height: 115dvh;
@@ -31,19 +83,7 @@
   }
   .lift:not([data-lift="off"]) .lift-step:first-child { min-height: 100dvh; }
   .lift:not([data-lift="off"]) .lift-step:last-child { min-height: 125dvh; }
-
-  /* Nền tối nhẹ sau chữ để luôn đọc được. */
-  .lift:not([data-lift="off"]) .lift-stage::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, #121314 12%, rgb(18 19 20 / 0.7) 30%, transparent 48%);
-    pointer-events: none;
-  }
   @media (min-width: 1024px) {
     .lift:not([data-lift="off"]) .lift-step { justify-content: center; padding-block: 0; }
-    .lift:not([data-lift="off"]) .lift-stage::after {
-      background: linear-gradient(to right, #121314 4%, rgb(18 19 20 / 0.65) 24%, transparent 42%);
-    }
   }
 }
