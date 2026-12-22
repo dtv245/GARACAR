@@ -18,6 +18,8 @@ export const LIFT_KEYFRAMES: readonly Keyframe[] = [
   { at: 0.08, lift: 0, angle: 0.72, distance: 7.1, height: 1.45, target: 0.95 },
   // Cận tay nâng chạm sườn xe
   { at: 0.3, lift: 0.12, angle: 0.95, distance: 6.8, height: 0.7, target: 0.7 },
+  // Cửa đóng xong mới nâng
+  { at: 0.44, lift: 0.12, angle: 0.74, distance: 7, height: 1, target: 0.95 },
   // Đi vòng qua đầu xe để trụ cầu không che thân xe
   { at: 0.63, lift: 1.65, angle: 0.16, distance: 7.1, height: 1.5, target: 1.85 },
   // Chui xuống nhìn gầm
@@ -45,6 +47,11 @@ export function getLiftPose(progress: number): LiftPose {
     height: mix("height"),
     target: mix("target"),
   };
+}
+
+/** Độ mở cửa (0 đóng, 1 mở hết): mở khi xe còn dưới sàn, đóng xong trước khi nâng. */
+export function getDoorOpening(progress: number): number {
+  return smooth(clamp01((progress - 0.07) / 0.17)) * (1 - smooth(clamp01((progress - 0.34) / 0.1)));
 }
 
 /** Tiến độ cuộn của một khối cao hơn màn hình, tính từ lúc nó chạm mép trên. */

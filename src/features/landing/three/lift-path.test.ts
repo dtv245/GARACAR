@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getLiftPose, getScrollProgress, LIFT_KEYFRAMES } from "./lift-path";
+import { getDoorOpening, getLiftPose, getScrollProgress, LIFT_KEYFRAMES } from "./lift-path";
 
 describe("getLiftPose", () => {
   it("đi đúng qua từng mốc", () => {
@@ -19,6 +19,17 @@ describe("getLiftPose", () => {
     }
     expect(getLiftPose(-1).lift).toBe(0);
     expect(getLiftPose(2)).toEqual(getLiftPose(1));
+  });
+});
+
+describe("getDoorOpening", () => {
+  it("mở hết ở bước đưa xe lên cầu và đóng kín trước khi xe được nâng", () => {
+    expect(getDoorOpening(0)).toBe(0);
+    expect(getDoorOpening(0.3)).toBe(1);
+    const resting = getLiftPose(0.3).lift;
+    for (let p = 0; p <= 1; p += 0.01) {
+      if (getLiftPose(p).lift > resting + 0.001) expect(getDoorOpening(p)).toBe(0);
+    }
   });
 });
 

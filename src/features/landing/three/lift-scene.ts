@@ -28,7 +28,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { LIFT_HOTSPOTS } from "@/features/landing/constants";
 import { loadEnvironment, prefilter } from "./environment";
 import { buildLift } from "./lift";
-import { clamp01, getLiftPose, getScrollProgress } from "./lift-path";
+import { clamp01, getDoorOpening, getLiftPose, getScrollProgress } from "./lift-path";
 import { namePlate, radialFade } from "./textures";
 import { buildUnderbody } from "./underbody";
 import { buildFloorReflection, buildWorkshop } from "./workshop";
@@ -72,6 +72,27 @@ function rigWheels(car: Group) {
     wheels.push({ pivot, axis: new Vector3().fromArray(node.userData.axis).normalize() });
   }
   return wheels;
+}
+
+/** Cửa cắt kéo: xoay quanh bản lề phía trước, đuôi cửa hất lên và hơi chìa ra ngoài. */
+function rigDoors(car: Group) {
+  const doors = (["L", "R"] as const).flatMap((name) => {
+    const door = car.getObjectByName(`door${name}`);
+    if (!door) return [];
+    const pivot = new Group();
+    pivot.position.fromArray(door.userData.hinge);
+    pivot.rotation.order = "YXZ";
+    car.add(pivot);
+    pivot.updateMatrixWorld(true);
+    pivot.attach(door);
+    return [{ pivot, side: Math.sign(pivot.position.x), x: pivot.position.x }];
+  });
+  return (opening: number) => {
+    for (const { pivot, side, x } of doors) {
+      pivot.rotation.set(opening * 1.02, -side * opening * 0.2, 0);
+      pivot.position.x = x + side * opening * 0.05;
+    }
+  };
 }
 
 /** Gắn biển tên sát mặt cản trước, dò vị trí bằng tia nên khớp với mọi mẫu xe. */
@@ -133,6 +154,7 @@ export async function mountLiftScene(
   const car = new Group();
   car.add(model);
   const wheels = rigWheels(model);
+  const openDoors = rigDoors(model);
   model.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     object.castShadow = object.receiveShadow = true;
@@ -145,12 +167,17 @@ export async function mountLiftScene(
   const glow = radialFade("rgba(225,238,255,0.9)", "rgba(225,238,255,0)");
   for (const side of [-1, 1]) {
     const flare = new Sprite(
-      new SpriteMaterial({ map: glow, blending: AdditiveBlending, transparent: true, opacity: 0.3, depthWrite: false }),
+      new SpriteMaterial({ map: glow, blending: AdditiveBlending, transparent: true, opacity: 0.18, depthWrite: false }),
     );
     flare.position.set(side * 0.62, 0.67, 2.24);
     flare.scale.set(0.75, 0.3, 1);
     car.add(flare);
   }
+
+  // Đèn trần trong xe, sáng theo độ mở cửa
+  const cabin = new PointLight("#ffdcae", 0, 2.6, 1.6);
+  cabin.position.set(0, 1.02, -0.1);
+  car.add(cabin);
 
   const { frame, carriage } = buildLift();
   const workshop = buildWorkshop(signFont);
@@ -263,6 +290,7 @@ export async function mountLiftScene(
   let sway = 0;
   let swayTarget = 0;
   let shadowLift = -1;
+  let shadowDoor = -1;
   const draw = () => {
     const pose = getLiftPose(current);
     car.position.y = pose.lift;
@@ -272,8 +300,12 @@ export async function mountLiftScene(
     // Bánh quay chậm khi đã rời sàn
     const spin = Math.max(0, pose.lift - 0.35) * 2.6;
     for (const { pivot, axis } of wheels) pivot.quaternion.setFromAxisAngle(axis, spin);
-    if (pose.lift !== shadowLift) {
+    const door = getDoorOpening(current);
+    openDoors(door);
+    cabin.intensity = door * 2;
+    if (pose.lift !== shadowLift || door !== shadowDoor) {
       shadowLift = pose.lift;
+      shadowDoor = door;
       renderer.shadowMap.needsUpdate = true;
     }
 
